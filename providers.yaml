@@ -1,0 +1,50 @@
+# Every base_url below was checked against the provider's own docs.
+# All four speak the OpenAI-style POST {base_url}/chat/completions shape,
+# so one HTTP client in secflow works for all of them.
+
+discover:
+  skill_file: "01-discovery.md"
+  requires_prev_stage: null
+  next_stage: "scope"
+  base_url: "https://generativelanguage.googleapis.com/v1beta/openai"
+  api_key_env: "GOOGLE_API_KEY"
+  # Google AI Studio no longer accepts gemini-2.5-flash for new users.
+  model: "gemini-3.5-flash-lite"
+
+scope:
+  skill_file: "02-scope.md"
+  requires_prev_stage: "discover"
+  next_stage: "signal"
+  base_url: "https://api.mistral.ai/v1"
+  api_key_env: "MISTRAL_API_KEY"
+  model: "mistral-small-latest"
+
+signal:
+  skill_file: "03-signal.md"
+  requires_prev_stage: "scope"
+  next_stage: "disclose"
+  base_url: "https://openrouter.ai/api/v1"
+  api_key_env: "OPENROUTER_API_KEY"
+  model: "meta-llama/llama-3.3-70b-instruct:free"
+  # Before the model is even called, secflow runs a passive-only fetch
+  # (crt.sh + one homepage GET + TLS cert read) and requires the target
+  # host to appear under "## Approved domains" in the approved `scope`
+  # run's output. See passive_fetch.py and execute_stage() in secflow.
+  passive_fetch: true
+
+disclose:
+  skill_file: "04-disclosure.md"
+  requires_prev_stage: "signal"
+  next_stage: null
+  # The original draft pointed this at an "OpenCode Free API" that doesn't
+  # exist as a simple drop-in endpoint - OpenCode's console API is paid
+  # (billed from workspace credits) and each model gets its own base_url
+  # rather than one shared /chat/completions route. Groq's free tier is a
+  # real, simple OpenAI-compatible alternative, so this uses that instead.
+  # If you later connect a paid OpenCode workspace, swap base_url for the
+  # connection URL shown on that model's page in the OpenCode Console
+  # (https://opencode.ai/inference/custom/<connection_id>) and update
+  # api_key_env to the key that console gives you.
+  base_url: "https://api.groq.com/openai/v1"
+  api_key_env: "GROQ_API_KEY"
+  model: "llama-3.3-70b-versatile"
